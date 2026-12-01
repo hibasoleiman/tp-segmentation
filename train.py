@@ -6,6 +6,7 @@ from model.dataset import SegmentationDataset
 from model.network import UNet
 from model.network import HourGlass
 from model.network import SimpleConv
+from model.network import AutoEncoder
 
 from model import config
 from torch.nn import BCEWithLogitsLoss
@@ -22,6 +23,11 @@ import os
 
 from PyQt5.QtCore import QLibraryInfo
 # from PySide2.QtCore import QLibraryInfo
+
+NETWORK_MODE = 'autoEncoder'
+#NETWORK_MODE = 'hourglass'
+#NETWORK_MODE = 'unet'
+#NETWORK_MODE = 'simpleConv'
 
 if __name__ == '__main__':
     os.environ["QT_QPA_PLATFORM_PLUGIN_PATH"] = QLibraryInfo.location(QLibraryInfo.PluginsPath)
@@ -63,14 +69,22 @@ if __name__ == '__main__':
     testLoader = DataLoader(testDS, shuffle=False,batch_size=config.BATCH_SIZE, pin_memory=config.PIN_MEMORY,num_workers=8)
 
     # initialize the UNet or HourGlass model
-    # model = SimpleConv((3,16),(16,1))
-    # model = HourGlass((3,16,32,64, 128),(128, 64,32,16,8))
-    model = UNet((3,16,32,64),(64,32,16,8))
+    if NETWORK_MODE == 'autoEncoder':
+        model = AutoEncoder(in_channels=3, out_channels=3)
+    elif NETWORK_MODE == 'hourglass':
+        model = HourGlass((3,16,32,64, 128),(128, 64,32,16,8))
+    elif NETWORK_MODE == 'unet':
+        model = UNet((3,16,32,64),(64,32,16,8))
+    else:
+        model = SimpleConv((3,16),(16,1))
     cnnet = model.to(config.DEVICE)
     print(model)
 
     # initialize loss function and optimizer
-    lossFunc = BCEWithLogitsLoss()
+    if NETWORK_MODE == 'autoEncoder':
+        lossFunc = MSELoss()
+    else:
+        lossFunc = BCEWithLogitsLoss()
     opt = Adam(cnnet.parameters(), lr=config.INIT_LR)
 
     # calculate steps per epoch for training and test set
@@ -98,7 +112,10 @@ if __name__ == '__main__':
 
             # perform a forward pass and calculate the training loss
             pred = cnnet(x)
-            loss = lossFunc(pred, y)
+            if NETWORK_MODE == 'autoEncoder':
+                loss = lossFunc(pred,x)
+            else:
+                loss = lossFunc(pred, y)
 
             # first, zero out any previously accumulated gradients, then
             # perform backpropagation, and then update model parameters
@@ -121,7 +138,10 @@ if __name__ == '__main__':
                 #
                 # make the predictions and calculate the validation loss
                 pred = cnnet(x)
-                totalTestLoss += lossFunc(pred, y)
+                if NETWORK_MODE == 'autoEncoder':
+                    totalTestLoss += lossFunc(pred, x)
+                else:
+                    totalTestLoss += lossFunc(pred, y)
                 #
                 # calculate the average training and validation loss
                 avgTrainLoss = totalTrainLoss / trainSteps
