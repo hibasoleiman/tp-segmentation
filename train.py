@@ -10,6 +10,7 @@ from model.network import AutoEncoder
 
 from model import config
 from torch.nn import BCEWithLogitsLoss
+from torch.nn import MSELoss
 from torch.optim import Adam
 from torch.utils.data import DataLoader
 from sklearn.model_selection import train_test_split

@@ -7,6 +7,7 @@ from torch.nn import Module
 from torch.nn import ModuleList
 from torch.nn import ReLU
 from torch.nn import Sigmoid
+from torch.nn import Sequential
 import torch
 
         
@@ -153,23 +154,23 @@ class UNet(Module):
         return x
 
 class AutoEncoder(Module):
-        def __init__(self, in_channel=3,
-                 out_channel=3):
+        def __init__(self, in_channels=3,
+                 out_channels=3):
             super().__init__()
             self.encoder = Sequential(
-                    Conv2d(in_channel, 16, kernel_size=3, stride=2, padding=1),
-                    Relu(),
+                    Conv2d(in_channels, 16, kernel_size=3, stride=2, padding=1),
+                    ReLU(),
                     Conv2d(16, 32, kernel_size=3, stride=2, padding=1),
-                    Relu(),
+                    ReLU(),
                     Conv2d(32, 64, kernel_size=3, stride=2, padding=1),
-                    Relu()
+                    ReLU()
             )
-            self.encoder = nn.Sequential(
-                    ConvTranspose2d(64, 32, kernel_size=3, stride=2, padding=1),
-                    Relu(),
-                    ConvTranspose2d(32, 16, kernel_size=3, stride=2, padding=1),
-                    Relu(),
-                    ConvTranspose2d(16, out_channel, kernel_size=3, stride=2, padding=1),
+            self.decoder = Sequential(
+                    ConvTranspose2d(64, 32, kernel_size=3, stride=2, padding=1, output_padding=1),
+                    ReLU(),
+                    ConvTranspose2d(32, 16, kernel_size=3, stride=2, padding=1, output_padding=1),
+                    ReLU(),
+                    ConvTranspose2d(16, out_channels, kernel_size=3, stride=2, padding=1, output_padding=1),
                     Sigmoid()
             )
         def forward(self, x):
